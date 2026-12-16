@@ -1,0 +1,24 @@
+PROJECT: GUVI HCL - AWS THREE-TIER ARCHITECTURE
+DATABASE: feedbackdb
+TABLE: feedback
+ENGINE: Amazon RDS for MySQL 8.4.11
+REGION: ap-south-1
+
+QUERY:
+SELECT id, name, email, feedback, created
+FROM feedback
+ORDER BY id DESC;
+
+HISTORICAL VERIFIED RESULTS (captured during the lab):
+
++----+-----------------+--------------------------+--------------------------------------------------------------------------------------+---------------------+
+| id | name            | email                    | feedback                                                                             | created             |
++----+-----------------+--------------------------+--------------------------------------------------------------------------------------+---------------------+
+|  2 | Public ALB Test | alb.test@example.com     | End-to-end testing through Public ALB, Nginx, Internal ALB, Flask and RDS MySQL.     | 2026-12-16 11:18:51 |
+|  1 | CloudNova Test  | cloudnova.test@example.com | Testing Flask application with Amazon RDS MySQL integration.                         | 2026-12-16 11:09:42 |
++----+-----------------+--------------------------+--------------------------------------------------------------------------------------+---------------------+
+
+NOTE:
+These are historical results previously verified during the AWS training-lab deployment.
+The lab infrastructure was subsequently removed. This file records the captured output;
+it does not represent a live database query.

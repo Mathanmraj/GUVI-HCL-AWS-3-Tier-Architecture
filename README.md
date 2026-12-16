@@ -16,7 +16,7 @@ The training-lab implementation used:
 - Public and internal Application Load Balancers.
 - Private EC2 running Flask/Gunicorn in the application tier.
 - Amazon RDS for MySQL in private database subnets.
-- Tier-specific security groups and AWS Systems Manager Session Manager.
+- Tier-specific security groups and SSH ProxyCommand through the Web EC2 for temporary private-instance administration.
 
 **Important:** The training lab automatically removed AWS resources after the allocated lab time expired. The implementation and validation results are historical; no live application endpoint is currently guaranteed.
 
@@ -54,3 +54,4 @@ curl http://127.0.0.1:5000/health
 
 ## Evidence disclaimer
 AWS configuration and test outcomes in the implementation report are historical, sourced from the captured lab report and screenshots. The original lab resources have been removed.
+
