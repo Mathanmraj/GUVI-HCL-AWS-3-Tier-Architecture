@@ -2,209 +2,391 @@
 
 A hands-on implementation of a three-tier feedback application on Amazon Web Services (AWS), completed as part of the GUVI HCL Cloud/DevOps project.
 
-The design separates the presentation, application, and database responsibilities. Nginx serves the frontend and reverse-proxies API requests, a Python Flask application handles application logic, and Amazon RDS for MySQL stores feedback.
+The project demonstrates a segmented cloud architecture consisting of three layers:
 
-> **Lab environment:** This repository documents a learning-lab deployment. Resources may be stopped or removed when the lab ends, so the public endpoint is not guaranteed to remain available.
+- **Presentation Tier:** Nginx running on an Ubuntu EC2 instance.
+- **Application Tier:** Python Flask application served through Gunicorn.
+- **Database Tier:** Amazon RDS for MySQL.
 
-## Objectives
+Public and internal Application Load Balancers route traffic between the tiers. Security groups restrict communication between infrastructure components.
 
-- Create a custom VPC with public, private application, and private database subnets.
-- Expose the web tier through an internet-facing Application Load Balancer (ALB).
-- Serve frontend content through Nginx on a public-subnet EC2 instance.
-- Route API requests through an internal ALB to Flask on a private EC2 instance.
-- Store feedback in a private Amazon RDS for MySQL database.
-- Restrict tier-to-tier communication using security groups.
+> **Project status:** This repository contains application source code, AWS implementation documentation, verification records, screenshots, and final submission reports. The AWS infrastructure was created in a learning-lab environment and may have been removed under the lab cleanup policy. The recorded public endpoint is not guaranteed to remain available.
+
+---
+
+## 1. Project Objectives
+
+- Build a custom Amazon VPC.
+- Configure public, private application, and private database subnets.
+- Deploy an internet-facing Application Load Balancer.
+- Configure an Nginx-based web tier.
+- Deploy a Python Flask application in the private application tier.
+- Configure an internal Application Load Balancer.
+- Deploy Amazon RDS for MySQL in private database subnets.
+- Implement security-group-based communication restrictions.
+- Configure EC2 Launch Templates and Auto Scaling Groups.
+- Validate application health, database connectivity, and feedback submission.
 - Capture implementation and verification evidence.
 
-## Architecture
+---
 
-```text
-                         Internet
-                            |
-                            v
-              Internet-facing Public ALB
-                       HTTP : 80
-                            |
-                            v
-                 Web EC2 – Nginx
-                 Public subnet
-                 Frontend content
-                            |
-                    /api/* reverse proxy
-                            |
-                            v
-                   Internal ALB
-                       HTTP : 80
-                            |
-                            v
-                 App EC2 – Flask/Gunicorn
-                 Private application subnet
-                       TCP : 5000
-                            |
-                            v
-                 Amazon RDS for MySQL
-                 Private database subnets
-                       TCP : 3306
-```
+## 2. AWS Three-Tier Architecture
 
-The browser-facing page is served by Nginx. Requests under `/api/` are proxied to the internal ALB. Flask processes the API requests and connects to RDS using TLS certificate verification.
+The architecture separates presentation, application processing, and database responsibilities.
 
-## Deployed AWS environment
+![Corrected AWS Three-Tier Architecture](Evidence/Final-Submission/08-Architecture-Overview/Corrected-AWS-Three-Tier-Architecture.png)
 
-| Component | Recorded configuration |
+### Application Traffic Flow
+
+1. A user accesses the application through the internet-facing ALB.
+2. The public ALB forwards HTTP traffic to the web-tier target group.
+3. Nginx serves the frontend application.
+4. Requests under `/api/` are reverse-proxied to the internal ALB.
+5. The internal ALB forwards requests to the Flask application.
+6. Flask processes application requests and communicates with Amazon RDS.
+7. RDS stores feedback records in the private database tier.
+
+### Architecture Components
+
+| Tier | Component | Responsibility |
+|---|---|---|
+| Presentation | Public Application Load Balancer | Internet-facing HTTP entry point |
+| Presentation | Web EC2 / Nginx | Frontend delivery and API reverse proxy |
+| Application | Internal Application Load Balancer | Private application traffic distribution |
+| Application | App EC2 / Flask / Gunicorn | Backend application processing |
+| Database | Amazon RDS for MySQL | Persistent feedback storage |
+
+---
+
+## 3. AWS Infrastructure Configuration
+
+### AWS Environment
+
+| Component | Recorded Configuration |
 |---|---|
-| Region | `ap-south-1` (Mumbai) |
+| AWS Region | Asia Pacific (Mumbai), `ap-south-1` |
+| VPC | `GUVI-ThreeTier-VPC` |
 | VPC CIDR | `10.0.0.0/16` |
-| Public subnets | `10.0.0.0/23`, `10.0.2.0/23` |
-| Private application subnets | `10.0.10.0/23`, `10.0.12.0/23` |
-| Private database subnets | `10.0.20.0/23`, `10.0.22.0/23` |
-| Web tier | Ubuntu EC2, Nginx |
-| Application tier | Ubuntu EC2, Python Flask, Gunicorn |
-| Load balancing | Public and internal Application Load Balancers |
-| Database | Amazon RDS for MySQL 8.4.13 |
-| RDS storage | 20 GiB gp3, encrypted |
-| Database access | Private; TCP 3306 allowed from the application security group |
+| Availability Zones | `ap-south-1a`, `ap-south-1b` |
+| Public Subnets | `10.0.0.0/23`, `10.0.2.0/23` |
+| Private Application Subnets | `10.0.10.0/23`, `10.0.12.0/23` |
+| Private Database Subnets | `10.0.20.0/23`, `10.0.22.0/23` |
+| Internet Connectivity | Internet Gateway |
+| Private Subnet Egress | NAT Gateway |
 
-The six subnets span `ap-south-1a` and `ap-south-1b`. The verified lab deployment used one web EC2 instance, one application EC2 instance, and a single-AZ RDS instance.
+### Load Balancing
 
-## Application endpoint
-
-Public ALB DNS recorded during verification:
-
-```text
-GUVI-Public-ALB-1845182965.ap-south-1.elb.amazonaws.com
-```
-
-Application URL:
-
-```text
-http://GUVI-Public-ALB-1845182965.ap-south-1.elb.amazonaws.com/
-```
-
-| Route | Purpose |
+| Component | Configuration |
 |---|---|
-| `/` | Feedback frontend |
+| Public ALB | Internet-facing |
+| Public ALB Listener | HTTP : 80 |
+| Internal ALB | Internal |
+| Internal ALB Listener | HTTP : 80 |
+| Web Target Group | Port 80 |
+| Application Target Group | Port 5000 |
+| Application Health Check | `/health` |
+
+### Compute
+
+| Component | Configuration |
+|---|---|
+| Operating System | Ubuntu |
+| Web Server | Nginx |
+| Backend Runtime | Python |
+| Application Framework | Flask |
+| Application Server | Gunicorn |
+| Web Launch Template | `GUVI-Web-LT` |
+| Application Launch Template | `GUVI-App-LT` |
+| Instance Type | `t3.micro` |
+
+### Database
+
+| Component | Configuration |
+|---|---|
+| Service | Amazon RDS |
+| Engine | MySQL 8.4.13 |
+| Instance Class | `db.t3.micro` |
+| Database Name | `feedbackdb` |
+| Storage | 20 GiB gp3 |
+| Storage Encryption | Enabled |
+| Public Accessibility | Disabled |
+| Multi-AZ | Disabled |
+| Backup Retention | 1 day |
+| Database Port | TCP 3306 |
+
+The RDS database is deployed in private database subnets and accepts MySQL connections from the application security group.
+
+---
+
+## 4. Auto Scaling Configuration
+
+The project includes Web and App Auto Scaling Groups.
+
+| Setting | Recorded Configuration |
+|---|---|
+| Web Auto Scaling Group | `GUVI-Web-ASG` |
+| Application Auto Scaling Group | `GUVI-App-ASG` |
+| Minimum Capacity | 1 |
+| Desired Capacity | 1 |
+| Maximum Capacity | 2 |
+| Scaling Policy | Target Tracking |
+| CPU Utilization Target | 50% |
+| Instance Warm-up | 180 seconds |
+
+Launch Templates were configured for both web and application tiers.
+
+**Verification limitation:** Auto Scaling Groups and CPU target-tracking policies were configured. However, CPU-triggered automatic scale-out and scale-in were not demonstrated during the recorded validation. Manually initiated instance launches should not be interpreted as proof of automatic scaling.
+
+Refer to `Evidence/Final-Submission/07-Auto-Scaling/` for the configuration screenshots.
+
+---
+
+## 5. Application Components
+
+### Backend
+
+The backend application is located at:
+
+`Application/backend/app.py`
+
+The application uses:
+
+- Flask for HTTP routes and application logic.
+- Gunicorn as the production WSGI server.
+- PyMySQL for MySQL connectivity.
+- python-dotenv for environment-based configuration.
+
+### API Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `/` | Feedback application frontend |
 | `/api/health` | Backend health check |
 | `/api/ready` | Backend and database readiness check |
-| `/api/submit` | Feedback submission endpoint |
+| `/api/submit` | Feedback submission |
 
-Use fictional test data when testing the feedback form. Do not submit real personal information.
+### Python Dependencies
 
-## Security design
-
-- The application EC2 instance has no public IPv4 address.
-- The RDS instance is not publicly accessible.
-- The database security group allows TCP 3306 from the application security group only.
-- The application security group permits Flask traffic from the internal ALB security group.
-- The internal ALB accepts traffic from the web-tier security group.
-- The web instance accepts HTTP traffic from the public ALB security group.
-- The Flask application uses parameterized SQL statements.
-- Database credentials are supplied through a protected environment file on the application host and must not be committed to Git.
-- The application-to-RDS connection uses the AWS RDS CA bundle and TLS certificate verification.
-
-## Verified limitations
-
-This deployment must not be described as fully highly available or production-ready:
-
-- **HTTPS:** The public ALB was verified with an HTTP listener on port 80. A trusted HTTPS listener and certificate were not configured.
-- **RDS Multi-AZ:** Multi-AZ is disabled; the database is single-AZ.
-- **Compute redundancy:** One web EC2 instance and one application EC2 instance were verified. Auto Scaling Groups were not implemented in the verified deployment.
-- **Deletion protection:** RDS deletion protection is disabled.
-- **Backup retention:** RDS backup retention is one day.
-
-Production improvements include HTTPS with a suitable domain and ACM certificate, RDS Multi-AZ, redundant application capacity and Auto Scaling, deletion protection, an appropriate backup policy, monitoring, and managed secret storage.
-
-## Python dependencies
-
-Pinned backend dependencies are listed in [`requirements.txt`](requirements.txt):
-
-- Flask
-- Gunicorn
-- PyMySQL
-- python-dotenv
-
-The deployed environment also used `cryptography` for TLS-related support and the AWS RDS CA bundle for database certificate verification.
-
-## Repository structure
+Pinned dependencies are maintained in `requirements.txt`.
 
 ```text
-.
+Flask==3.1.2
+gunicorn==23.0.0
+PyMySQL==1.1.2
+python-dotenv==1.2.1
+```
+
+---
+
+## 6. Security Implementation
+
+The project uses security groups to restrict communication between infrastructure tiers.
+
+| Component | Security Approach |
+|---|---|
+| Public ALB | Internet-facing HTTP entry point |
+| Web EC2 | HTTP access from the public ALB security group |
+| Internal ALB | Access restricted to the web tier |
+| Application EC2 | Flask traffic restricted to the internal ALB |
+| RDS | MySQL traffic restricted to the application security group |
+
+Additional security measures:
+
+- Application EC2 does not require a public IPv4 address.
+- RDS is not publicly accessible.
+- Database credentials are supplied through a protected environment file.
+- Credentials and private keys must never be committed to Git.
+- Application SQL queries use parameterized statements.
+- Application-to-RDS connectivity uses TLS certificate verification.
+- The AWS RDS CA bundle is used for database certificate validation.
+
+---
+
+## 7. Application and Infrastructure Validation
+
+The recorded verification activities include:
+
+| Validation | Recorded Result |
+|---|---|
+| Application home page | HTTP 200 |
+| Backend health endpoint | HTTP 200 |
+| Database readiness endpoint | HTTP 200 |
+| Database connectivity | Confirmed by readiness response |
+| Database TLS | Reported enabled |
+| Feedback submission | Successfully tested |
+| ALB target health | Healthy targets recorded |
+| RDS connectivity | Verified during lab testing |
+
+Example readiness response:
+
+```json
+{
+  "database": "connected",
+  "status": "ready",
+  "tls": "enabled"
+}
+```
+
+The evidence represents the state observed during the lab sessions. It does not guarantee that the AWS infrastructure remains active.
+
+---
+
+## 8. Known Limitations and Production Improvements
+
+This implementation is a learning project and should not be represented as a fully production-ready, highly available architecture.
+
+| Area | Recorded Limitation | Recommended Improvement |
+|---|---|---|
+| HTTPS | Public ALB HTTP listener only | Configure HTTPS with ACM |
+| RDS Availability | Single-AZ | Evaluate Multi-AZ |
+| Compute Availability | Dynamic scaling not demonstrated | Validate automatic scaling |
+| RDS Deletion Protection | Disabled | Enable deletion protection |
+| Backup Retention | One day | Define an appropriate retention policy |
+| Monitoring | Lab-level validation | Implement CloudWatch monitoring and alarms |
+| Secrets | Protected host environment file | Evaluate AWS Secrets Manager |
+
+These improvements are recommendations, not completed implementation claims.
+
+---
+
+## 9. Repository Structure
+
+The following structure reflects the tracked project files.
+
+```text
+GUVI-HCL-AWS-3-Tier-Architecture/
+│
 ├── Application/
 │   ├── backend/
 │   │   └── app.py
 │   └── frontend/
-│       ├── css/
-│       └── js/
-├── AWS/
-│   ├── Architecture/
-│   ├── EC2/
-│   ├── Load-Balancers/
-│   ├── Networking/
-│   └── RDS/
+│
 ├── Documentation/
+│   ├── Final-Submission/
+│   │   ├── Project-01_AWS_Three-Tier_Architecture_Final_Report_With_Evidence.docx
+│   │   └── Project-01_AWS_Three-Tier_Architecture_Final_Report_With_Evidence.pdf
+│   └── Project-01-Final-Report.docx
+│
 ├── Evidence/
 │   ├── AWS/
 │   │   ├── 01-AWS-Networking-Verification.txt
 │   │   ├── 02-EC2-Verification.txt
 │   │   ├── 03-Load-Balancer-Verification.txt
 │   │   └── 04-RDS-Verification.txt
+│   │
 │   ├── Application-Testing/
 │   │   └── 05-Application-End-to-End-Verification.txt
-│   └── Screenshots/
+│   │
+│   ├── Final-Submission/
+│   │   ├── 01-Networking/
+│   │   ├── 02-Security/
+│   │   ├── 03-Compute/
+│   │   ├── 04-Load-Balancing/
+│   │   ├── 05-Database/
+│   │   ├── 06-Application-Validation/
+│   │   ├── 07-Auto-Scaling/
+│   │   └── 08-Architecture-Overview/
+│   │
+│   ├── Screenshots/
+│   └── SQL/
+│       └── feedback-query-output.txt
+│
 ├── Infrastructure/
 │   └── Terraform/
+│
+├── .gitattributes
 ├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-Some folders are reserved for future implementation or additional evidence. Their presence does not imply that Terraform automation or optional features have been completed.
+The `Infrastructure/Terraform/` directory is reserved for infrastructure automation. Its presence does not indicate that Terraform configurations have been implemented.
 
-## Local Python environment (Windows PowerShell)
+---
 
-These steps are for local development only; they do not deploy or modify AWS infrastructure.
+## 10. Local Development Setup
 
-Prerequisites: Python 3.12 and Git.
+### Prerequisites
+
+- Windows PowerShell
+- Python 3.12
+- Git
+
+### Create a Virtual Environment
+
+Run from the repository root:
 
 ```powershell
-# Run from the repository root
 py -3.12 -m venv .venv
+```
 
-# Activate the virtual environment
+### Activate the Environment
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
 
-# Install pinned dependencies
+### Install Dependencies
+
+```powershell
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Configure development database settings using local environment variables or a local `.env` file if the application source uses `python-dotenv`. The `.env` file is ignored by Git. Never place lab or production credentials in the repository.
+### Run the Application
 
-For local testing, follow the entry point and configuration in `Application/backend/app.py`. The deployed service uses Gunicorn managed by systemd; Flask's development server is not intended for production.
+Review the configuration and entry point in:
 
-## Verification evidence
+`Application/backend/app.py`
 
-The `Evidence/` directory contains AWS CLI verification reports and screenshots collected during the lab.
+Configure the required database environment variables locally before starting the application.
 
-The recorded application checks confirmed:
+Never commit `.env` files, database passwords, access keys, private keys, or other credentials.
 
-- Frontend returned HTTP 200.
-- Flask health endpoint returned HTTP 200.
-- Readiness endpoint returned HTTP 200.
-- The readiness response reported database connectivity and TLS enabled.
+The deployed application used Gunicorn managed through systemd. Flask's development server is intended for local development, not production deployment.
 
-The RDS report records the database engine, instance class, storage encryption, public accessibility, Multi-AZ setting, subnet group, and database security-group ingress.
+---
 
-Evidence reflects the state at collection time. AWS resource state can change.
+## 11. Final Submission Documents
 
-## Cost and cleanup
+The final project reports are available in the repository.
 
-NAT Gateways, EC2 instances, Application Load Balancers, and RDS instances can incur charges while running. Review the training-lab policy and AWS billing information before continuing to run resources.
+- [Final Project Report – PDF](Documentation/Final-Submission/Project-01_AWS_Three-Tier_Architecture_Final_Report_With_Evidence.pdf)
+- [Final Project Report – Word](Documentation/Final-Submission/Project-01_AWS_Three-Tier_Architecture_Final_Report_With_Evidence.docx)
+- [Corrected AWS Three-Tier Architecture Diagram](Evidence/Final-Submission/08-Architecture-Overview/Corrected-AWS-Three-Tier-Architecture.png)
 
-When the lab is complete, follow the lab's approved cleanup procedure. Retain required evidence and documentation before resource removal. Do not remove resources while the project is still being assessed.
+The `Evidence/Final-Submission/` directory contains categorized screenshots covering networking, security, compute, load balancing, database, application validation, Auto Scaling configuration, and architecture overview.
 
-## Project information
+---
 
-- **Project:** GUVI HCL – AWS Three-Tier Architecture
-- **Repository:** https://github.com/Mathanmraj/GUVI-HCL-AWS-3-Tier-Architecture
-- **AWS Region:** Asia Pacific (Mumbai), `ap-south-1`
+## 12. Cost Considerations and Cleanup
+
+AWS resources such as EC2 instances, NAT Gateways, Application Load Balancers, EBS volumes, and RDS instances can incur charges.
+
+Before running or recreating the infrastructure:
+
+1. Review the AWS training-lab usage policy.
+2. Check the AWS Billing and Cost Management dashboard.
+3. Identify resources that are no longer required.
+4. Retain required project evidence before cleanup.
+5. Follow the approved lab resource-removal procedure.
+
+This repository preserves project documentation and evidence independently of the lifecycle of AWS lab resources.
+
+---
+
+## 13. Project Information
+
+| Property | Value |
+|---|---|
+| Project | GUVI HCL – AWS Three-Tier Architecture |
+| Domain | AWS Cloud Computing / DevOps |
+| AWS Region | Asia Pacific (Mumbai) |
+| Region Code | `ap-south-1` |
+| Repository | GUVI-HCL-AWS-3-Tier-Architecture |
+| Primary Deliverable | AWS Three-Tier Feedback Application |
+| Documentation | Final Word and PDF reports |
+
+---
+
+**Project documentation and evidence are maintained for learning, technical review, and final project assessment.**
