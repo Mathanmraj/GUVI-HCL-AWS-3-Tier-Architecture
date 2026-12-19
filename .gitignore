@@ -1,46 +1,61 @@
 # Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 .venv/
 venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
 
-# Environment variables and secrets
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-credentials
-.aws/
+*.p12
+*.pfx
+secrets/
+secrets.*
+
+# Runtime files
+instance/
+*.log
+logs/
+*.pid
+*.tmp
+*.bak
 
 # Terraform
-.terraform/
+**/.terraform/*
 *.tfstate
 *.tfstate.*
 *.tfplan
 crash.log
+crash.*.log
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+.terraformrc
+terraform.rc
 
-# Application
-instance/
-.pytest_cache/
-.coverage
-htmlcov/
+# Ansible
+*.retry
 
-# IDE
+# Editors / operating systems
 .vscode/
 .idea/
-
-# OS
+*.swp
+*.swo
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log
-
-# Temporary files
-tmp/
-temp/
+Desktop.ini
+.ipynb_checkpoints/
