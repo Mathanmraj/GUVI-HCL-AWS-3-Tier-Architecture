@@ -1,0 +1,70 @@
+======================================================
+GUVI HCL - AWS THREE-TIER ARCHITECTURE
+04 - AMAZON RDS VERIFICATION
+======================================================
+Region: ap-south-1
+Date: Sat Dec 19 11:33:41 AM UTC 2026
+
+========== RDS INSTANCE DETAILS ==========
+{
+    "Identifier": "guvi-three-tier-db",
+    "Status": "available",
+    "Engine": "mysql",
+    "EngineVersion": "8.4.13",
+    "InstanceClass": "db.t3.micro",
+    "AllocatedStorage": 20,
+    "StorageType": "gp3",
+    "Encrypted": true,
+    "PubliclyAccessible": false,
+    "MultiAZ": false,
+    "Endpoint": "guvi-three-tier-db.c3kiqs0goaza.ap-south-1.rds.amazonaws.com",
+    "Port": 3306,
+    "SubnetGroup": "guvi-three-tier-db-subnet-group",
+    "SecurityGroups": [
+        "sg-043a3cdfb7ddf045e"
+    ],
+    "BackupRetentionDays": 1,
+    "DeletionProtection": false
+}
+
+========== DB SUBNET GROUP DETAILS ==========
+{
+    "Name": "guvi-three-tier-db-subnet-group",
+    "Status": "Complete",
+    "VPC": "vpc-08d1d94ccfca960e9",
+    "Subnets": [
+        {
+            "SubnetId": "subnet-0017ecb7ef210daad",
+            "AZ": "ap-south-1a"
+        },
+        {
+            "SubnetId": "subnet-0fa701449ca3127f6",
+            "AZ": "ap-south-1b"
+        }
+    ]
+}
+
+========== DATABASE SECURITY GROUP ==========
+{
+    "Name": "GUVI-DB-SG",
+    "ID": "sg-043a3cdfb7ddf045e",
+    "Description": "Security group for private RDS MySQL database",
+    "InboundRules": [
+        {
+            "IpProtocol": "tcp",
+            "FromPort": 3306,
+            "ToPort": 3306,
+            "UserIdGroupPairs": [
+                {
+                    "UserId": "992382755587",
+                    "GroupId": "sg-0aa516ebb666a63b9"
+                }
+            ],
+            "IpRanges": [],
+            "Ipv6Ranges": [],
+            "PrefixListIds": []
+        }
+    ]
+}
+
+========== END OF RDS VERIFICATION ==========
